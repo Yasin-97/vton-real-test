@@ -169,7 +169,7 @@ export default function AdminPage() {
           <div>
             <h1 className="text-2xl font-bold flex items-center gap-2">
               <ShieldCheck className="w-6 h-6 text-blue-400" />
-              داشبورد مدیریت و عیب‌یابی سرور
+              دابورد مدیریت و عیب‌یابی سرور
             </h1>
             <p className="text-xs text-zinc-500 mt-1">
               مشاهده لاگ‌های زنده کانتینر دارکوب و عکس‌های تولید شده
