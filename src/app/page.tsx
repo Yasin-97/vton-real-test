@@ -21,11 +21,11 @@ import {
 interface ProductItem {
   id: string;
   title: string;
-  pieces: string | null;
-  fit: string | null;
-  waistLayering: string | null;
-  styling: string | null;
-  textGraphics: string | null;
+  pieces?: string | null;
+  fit?: string | null;
+  waistLayering?: string | null;
+  styling?: string | null;
+  textGraphics?: string | null;
 
   price: number;
   priceFormatted: string;
@@ -54,12 +54,12 @@ const PRODUCTS: ProductItem[] = [
     image: "/garments/garment-1.jpg",
 
     pieces:
-      "soft lavender open long-sleeve shirt, clean white crew-neck t-shirt, warm ivory straight-leg trousers, clean white low-top sneakers",
-    fit: "relaxed regular-fit shirt, regular-fit shorter t-shirt, relaxed straight-leg trousers",
+      "soft lavender open long-sleeve linen shirt, white crew-neck t-shirt, warm ivory drawstring straight-leg trousers, white low-top sneakers",
+    fit: "relaxed regular-fit shirt, regular-fit high-hip t-shirt, relaxed straight-leg trousers",
     waistLayering:
-      "t-shirt worn OUTSIDE and OVER the trouser waistband — untucked, never inside or hidden by the trousers; t-shirt hem ends at high-hip. Lavender open shirt drops only slightly past the t-shirt hem, about 2-3 inches lower, ending at low-hip; it must stop well short of the thigh, clearly shorter than thigh-length",
+      "white t-shirt worn untucked over the ivory trouser waistband (hem at high-hip); open lavender shirt ends 2-3 inches below the t-shirt hem at low-hip; ivory trouser front and drawstring remain visible below the t-shirt hem",
     styling:
-      "shirt sleeves rolled to upper forearm; all garments smooth, straight, crisp and minimally creased; fabrics thick, substantial and fully opaque; clean natural drape and solid color coverage; t-shirt hem stays visible over the trouser waistband at all times, not tucked in; overshirt hem trails just below the t-shirt hem, not down to the thigh",
+      "shirt sleeves rolled to upper forearm; crisp, smooth, opaque fabrics with clean natural drape and minimal creasing",
     textGraphics: null,
 
     description:
@@ -70,14 +70,9 @@ const PRODUCTS: ProductItem[] = [
     id: "outfit-2",
     title: "ست استریت‌ویر تی‌شرت اورسایز آبی آسمانی و شلوار جین بگ زغالی",
     pieces:
-      "light sky-blue short-sleeve crewneck t-shirt, washed charcoal wide-leg jeans, clean white low-top sneakers",
-    fit: "relaxed oversized boxy t-shirt with dropped shoulders, relaxed wide-leg jeans with a loose straight silhouette",
-    waistLayering:
-      "t-shirt lower hem drapes freely outside over the jeans down to the mid-hip, smoothly covering the top edge of the jeans",
-    styling:
-      "short sleeves fall naturally around the upper arm, t-shirt hem has a soft curved drape at mid-hip, jeans fall over the shoes with a subtle smooth fold around the shoe collar",
+      "light sky-blue oversized short-sleeve crewneck t-shirt, washed charcoal wide-leg jeans, white low-top sneakers",
     textGraphics:
-      "bold, high-contrast solid centered-chest text reading 'RISE ABOVE' in clean white print",
+      "small, thin, subtle white text reading 'RISE ABOVE' centered on the upper chest",
     price: 4520000,
     priceFormatted: "۴,۵۲۰,۰۰۰",
     oldPrice: "۵,۶۶۰,۰۰۰",
@@ -103,13 +98,14 @@ const PRODUCTS: ProductItem[] = [
     reviewsCount: 92,
     sku: "SHIRT-OXF-03",
     image: "/garments/garment-3.jpg",
-    pieces: "light sky-blue long-sleeve button-down shirt",
-    fit: "classic regular fit with a clean, lightly relaxed silhouette",
+    pieces: "light sky-blue long-sleeve oxford button-down shirt",
+    fit: "classic regular fit",
     waistLayering:
-      "shirt hem drapes freely outside over the trousers down to the mid-hip, smoothly covering the top edge of the trousers",
+      "shirt worn untucked over the person's existing bottoms, curved hem ending at mid-hip",
     styling:
-      "long sleeves rolled neatly to the mid-forearm, button-down collar lying flat, curved lower hem falling naturally around the mid-hip",
-    textGraphics: null,
+      "sleeves lightly cuffed at the lower forearm, top two buttons undone",
+    textGraphics:
+      "small dark navy embroidered polo horse-and-rider emblem on the left chest",
     description:
       "پیراهن اداری و مجلسی با پارچه ۱۰۰٪ آکسفورد ضدچروک با لوگوی گلدوزی ظریف پولو.",
     badge: "اصالت پارچه",
@@ -118,12 +114,11 @@ const PRODUCTS: ProductItem[] = [
     id: "outfit-4",
     title: "ست مینیمال پیراهن نخی سبز پسته‌ای پاستلی همراه شلوار جین واید سفید",
     pieces:
-      "pale lime green long-sleeve button-down shirt, clean white straight-leg jeans",
-    fit: "relaxed regular-fit shirt with a softly curved hem, straight-leg jeans with a clean relaxed silhouette",
+      "pale lime-green long-sleeve button-up shirt, clean white straight-leg jeans",
+    fit: "relaxed regular-fit shirt, relaxed straight-leg jeans",
     waistLayering:
-      "shirt lower hem drapes freely over the jeans down to the mid-hip, smoothly covering the upper portion of the jeans",
-    styling:
-      "shirt sleeves rolled neatly to the mid-forearm, collar lying flat, lower hem forming soft natural folds, jeans extending over the shoe collar with a smooth gentle fold",
+      "shirt worn untucked over the white jeans waistband, hem ending at mid-hip",
+    styling: "shirt sleeves rolled neatly to mid-forearm",
     textGraphics:
       "small black embroidered polo horse-and-rider emblem on the left chest",
     price: 4860000,

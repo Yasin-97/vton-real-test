@@ -8,20 +8,26 @@ import { getStorageDir } from "@/lib/storage";
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
-const API_KEY =
-  // process.env.AVALAI_API_KEY ||
+const API_KEY = // process.env.AVALAI_API_KEY ||
   // "aa-jcZePUO5NlMU73qp7fnWFyxPXgHnXRLBbdjNRd5oVNnSeHsEYeso";
-  "sk-nvGChJCsJnwsp5m9tnidBx1ONYxXxGWMASZNMPVWI5LqLxiF";
+  // "sk-nvGChJCsJnwsp5m9tnidBx1ONYxXxGWMASZNMPVWI5LqLxiF"; gap-gpt
+  "sk-Dck2CqumPK2v_yETvzrLAA";
+
 const CHAT_URL = "https://api.gapgpt.ir/v1/chat/completions";
-const EDITS_URL = "https://api.gapgpt.ir/v1/images/edits";
+// const EDITS_URL = "https://api.gapgpt.ir/v1/images/edits";
+const EDITS_URL = "https://api.hamravesh.ai/v1/predictions";
 
 const DAILY_LIMIT = 4;
 
+// Adjust prefix if your proxy requires "openai/gpt-6-luna"
+const VISION_PREPASS_MODEL = "gpt-6-luna";
+
 const MODELS_PRIORITY = [
-  "gpt-image-2.6-flare",
-  "gpt-image-2",
-  "gemini-3.1-flash-image",
-  "gemini-3-pro-image",
+  "openai/gpt-image-2.6-flare",
+  // "gpt-image-2.6-flare",
+  // "gpt-image-2",
+  // "gemini-3.1-flash-image",
+  // "gemini-3-pro-image",
 ];
 
 export interface GarmentDirectives {
@@ -32,35 +38,40 @@ export interface GarmentDirectives {
   textGraphics?: string | null;
 }
 
-const VTON_BASE_PROMPT = `You are performing a virtual try-on edit. Image 1 is the person. Image 2 is the garment or accessory reference. Render the person from Image 1 wearing the item(s) shown in Image 2.
+interface PersonSceneAnalysis {
+  visibleClothing: string;
+  occlusions: string;
+}
 
-PRESERVE FROM IMAGE 1, UNCHANGED: identity, face, and pose; body shape, proportions, skin tone, and texture; beard, hair, tattoos, and skin marks; accessories and objects not being replaced; background; lighting direction and color temperature; camera angle, focal length, and framing; output aspect ratio and resolution.
+const VTON_BASE_PROMPT = `Edit Image 1 so the person wears every visible item from Image 2.
 
-FRAME AND CAMERA LOCK: Image 1 is the immutable canvas. Preserve its exact original camera perspective, angle, zoom level, focal appearance, framing, crop, aspect ratio, resolution, and composition. Keep the person's position and scale unchanged. Never zoom in or out, pan, rotate, extend, expand, reconstruct, or crop the image. Never add or remove any person, body part, object, or scene element. All editing must happen within the exact original image boundaries.
-EXISTING GARMENT REPLACEMENT: When a requested item occupies a body region already covered by clothing in Image 1, replace that existing clothing with the requested item throughout the visible region. For example, requested trousers replace existing trousers or shorts wherever the lower body is visible. Requested footwear replaces existing footwear only when the feet are visible. Never leave original clothing in a visible region that should be occupied by a requested item.
-VISIBLE-REGION APPLICATION: Treat ITEMS as a checklist of garments and accessories to apply wherever their corresponding body regions are visible in Image 1. Apply every item to its visible region, including partially visible garments. When only part of an item's normal wearing region is inside the frame, render only the portion that naturally belongs within the visible frame, with the garment continuing naturally beyond the image boundary. Never skip a partially visible item merely because its full shape cannot be shown. When an item's entire wearing region is outside the visible frame, do not render it at all. Never change the camera framing or reveal additional body regions to accommodate an item.
-SHAPE SOURCE: take each replaced item's length, drape, cut, and volume entirely from Image 2 (or its Style Directive below). Image 1's original garment in that region is evidence for the body underneath it only — reproduce Image 2's shape even where it differs from what Image 1 shows.
+REPLACEMENT PRIORITY:
+- Replace ALL original clothing in every visible body region (top, bottom, footwear, outerwear) with the matching items from Image 2.
+- Partially visible regions are mandatory: if any part of the waist, hips, or legs is inside the frame, replace the original bottoms with the bottoms from Image 2, continuing naturally to the image edge.
+- Only skip an item if its entire body region is outside the frame.
+- Match each item's exact color, pattern, fabric, cut, drape, and fit from Image 2, shaded naturally to Image 1's lighting.
 
-ACCESSORY MATCHING: compare accessories by type (watch, belt, glasses, jewelry, bag, hat, and so on), one type at a time, using only what Image 2 actually shows. Replace a type only when Image 2 contains a visible instance of it. When a type has no instance in Image 2, carry the person's original for that type over from Image 1 exactly as it is, even where a different piece would look more coordinated with the new outfit.
+PRESERVE FROM IMAGE 1:
+- Exact camera framing, angle, zoom, crop, aspect ratio, background, and lighting. Never zoom out or extend the frame.
+- The person's identity, face, hair, skin tone, pose, body proportions, hands, and any accessories/objects not present in Image 2.`;
 
-EVIDENCE ONLY: render skin marks, body shape, proportions, texture, and asymmetry exactly as visible and verifiable in Image 1. Treat any ambiguous or unseen region as plain and natural rather than invented.
+function buildVtonPrompt(
+  directives: GarmentDirectives,
+  scene?: PersonSceneAnalysis | null,
+): string {
+  const parts: string[] = [VTON_BASE_PROMPT];
 
-COVERAGE BOUNDARIES: skin newly exposed by the new item should match tone and texture to the nearest visible skin on that same body part in Image 1. Skin, marks, or accessories newly covered should sit fully under opaque fabric. Give extra care to hems, cuffs, and hand or foot overlaps, where boundary errors are most common.
+  // Inject dynamic anchor from gpt-6-luna pre-pass
+  if (scene?.visibleClothing) {
+    const occlusionNote = scene.occlusions
+      ? ` Keep ${scene.occlusions} intact.`
+      : "";
+    parts.push(
+      `EXPLICIT TARGETS IN IMAGE 1: Replace the person's existing ${scene.visibleClothing} with the matching items from Image 2.${occlusionNote}`,
+    );
+  }
 
-GARMENT DEFAULTS (apply unless a Style Directive below says otherwise for that item): treat Image 2 as the full source of wearable items — tops, bottoms, outerwear, footwear, accessories — and fit each one onto the person. Match each item's exact color and pattern from Image 2, shaded photorealistically so folds, draping, and the scene's own light source shift highlight and shadow naturally across the fabric. Read the fit character from how the item sits in Image 2 — loose or oversized, relaxed, fitted or bodycon or second-skin, structured or tailored or stiff, or soft and flowy with fluid movement — and reproduce that same character on the person's actual body, as loose or as tight as shown.
-
-STYLE DIRECTIVES below override these defaults for the items they name: ITEMS lists what to apply; FIT sets silhouette; LAYERING sets tucked-in or worn-open state; STYLING sets rolling, folding, break-over-shoe, and fastening; GRAPHICS gives exact brand text or logos to reproduce verbatim, never approximated.
-MANDATORY ITEM-BY-ITEM EXECUTION: Every item listed in ITEMS is an independent mandatory replacement task, not an optional styling suggestion. Process every listed item individually, from headwear to footwear. Do not prioritize upper-body garments over lower-body garments. Explicitly replace existing clothing in every visible body region corresponding to each requested item. Before finalizing, verify each listed item individually against the rendered result. A missing visible item makes the result incomplete.
-BEFORE FINALIZING, verify:
-1. FRAME: The original camera perspective, zoom, crop, composition, and image boundaries remain unchanged.
-2. APPLICATION: Every requested item whose wearing region is at least partially visible has been applied to its visible region.
-3. PARTIAL VISIBILITY: Partially visible garments continue naturally beyond the existing image boundaries without extending the image.
-4. INVISIBLE ITEMS: Items whose entire wearing regions are outside the frame are completely absent.
-5. REPLACEMENT: No original clothing remains in a visible region that should be occupied by a requested item.
-6. RESTRAINT: No unrequested garment, accessory, object, body part, or scene element has been added, removed, or changed.
-7. FIDELITY: Silhouette, color, neckline and sleeve shape, decoration and structure, material texture, fine details, and logo or text match Image 2 and the applicable Style Directives.`;
-function buildVtonPrompt(directives: GarmentDirectives): string {
-  // 1. Pack directives into concise, high-attention tags
+  // Pack product directives into concise, high-attention tags
   const tags: string[] = [];
   if (directives.pieces) tags.push(`ITEMS: [${directives.pieces}]`);
   if (directives.fit) tags.push(`FIT: [${directives.fit}]`);
@@ -70,11 +81,84 @@ function buildVtonPrompt(directives: GarmentDirectives): string {
   if (directives.textGraphics)
     tags.push(`GRAPHICS: [${directives.textGraphics}]`);
 
-  const tagBlock =
-    tags.length > 0 ? `\n\nSTYLE DIRECTIVES: ${tags.join(" | ")}.` : "";
+  if (tags.length > 0) {
+    parts.push(`STYLE DIRECTIVES: ${tags.join(" | ")}.`);
+  }
 
-  // 2. Base rules first (identity/scene/defaults), directives last for max attention
-  return VTON_BASE_PROMPT + tagBlock;
+  return parts.join("\n\n");
+}
+
+// ----------------- VISION PRE-PASS (gpt-6-luna) -----------------
+async function analyzePersonImage(
+  requestId: string,
+  personDataUrl: string,
+): Promise<PersonSceneAnalysis | null> {
+  const start = Date.now();
+  try {
+    const res = await fetch(CHAT_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: VISION_PREPASS_MODEL,
+        temperature: 0,
+        max_tokens: 120,
+        response_format: { type: "json_object" },
+        messages: [
+          {
+            role: "system",
+            content:
+              'Inspect the person photo and return ONLY valid JSON with two short comma-separated string fields: {"visibleClothing": "...", "occlusions": "..."}. In visibleClothing, list every visible garment including partially visible ones at the frame edges (e.g. "olive sweatshirt, blue jeans partially visible at bottom edge"). In occlusions, list hands/objects overlapping clothes (e.g. "right hand in pants pocket, phone in left hand, watch on right wrist").',
+          },
+          {
+            role: "user",
+            content: [
+              {
+                type: "image_url",
+                image_url: { url: personDataUrl, detail: "low" },
+              },
+            ],
+          },
+        ],
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      addLog(
+        "WARN",
+        `[${requestId}] Pre-pass [${VISION_PREPASS_MODEL}] HTTP ${res.status} (${Date.now() - start}ms): ${errText.slice(0, 200)}`,
+      );
+      return null;
+    }
+
+    const data = await res.json();
+    const raw = data?.choices?.[0]?.message?.content;
+    if (!raw || typeof raw !== "string") return null;
+
+    const parsed = JSON.parse(raw);
+    const result: PersonSceneAnalysis = {
+      visibleClothing: String(parsed.visibleClothing || "").trim(),
+      occlusions: String(parsed.occlusions || "").trim(),
+    };
+
+    addLog(
+      "INFO",
+      `[${requestId}] 👁️ Pre-pass [${VISION_PREPASS_MODEL}] (${Date.now() - start}ms): ${JSON.stringify(result)}`,
+    );
+
+    return result.visibleClothing ? result : null;
+  } catch (err: any) {
+    // Non-fatal: fall back to generic prompt if pre-pass fails or times out
+    addLog(
+      "WARN",
+      `[${requestId}] Pre-pass [${VISION_PREPASS_MODEL}] skipped (${Date.now() - start}ms): ${err.message}`,
+    );
+    return null;
+  }
 }
 
 // ----------------- BASE64 SANITIZER & VALIDATOR -----------------
@@ -85,7 +169,6 @@ function cleanAndNormalizeDataUrl(raw: string): string {
 
   const trimmed = raw.trim();
 
-  // If already prefixed: data:image/jpeg;base64,...
   if (trimmed.startsWith("data:image/")) {
     const commaIndex = trimmed.indexOf(",");
     if (commaIndex === -1) {
@@ -96,7 +179,6 @@ function cleanAndNormalizeDataUrl(raw: string): string {
     return `${header},${b64Data}`;
   }
 
-  // If raw base64 string without header
   const cleanedB64 = trimmed.replace(/[\r\n\s]/g, "");
   return `data:image/jpeg;base64,${cleanedB64}`;
 }
@@ -150,13 +232,11 @@ function extractImageB64FromChat(json: any): string {
 
   const message = choice.message || {};
 
-  // 1. message.images array
   if (message.images?.[0]?.image_url?.url) {
     const url: string = message.images[0].image_url.url;
     if (url.startsWith("data:")) return url.split(",")[1] || "";
   }
 
-  // 2. message.content array
   if (Array.isArray(message.content)) {
     for (const part of message.content) {
       if (part.type === "image_url" && part.image_url?.url) {
@@ -166,7 +246,6 @@ function extractImageB64FromChat(json: any): string {
     }
   }
 
-  // 3. message.content string
   if (typeof message.content === "string") {
     const match = message.content.match(
       /data:image\/\w+;base64,([A-Za-z0-9+/=]+)/,
@@ -230,7 +309,6 @@ async function callModelApi(
       ],
     };
 
-    // ---- sub-stage: network round-trip ----
     const fetchStart = Date.now();
     const res = await fetch(CHAT_URL, {
       method: "POST",
@@ -250,7 +328,6 @@ async function callModelApi(
       throw new Error(`HTTP ${res.status}: ${errBody}`);
     }
 
-    // ---- sub-stage: response parse ----
     const parseStart = Date.now();
     const data = await res.json();
     const buffer = Buffer.from(extractImageB64FromChat(data), "base64");
@@ -266,7 +343,6 @@ async function callModelApi(
 
     return buffer;
   } else {
-    // gpt-image-2 (Edits endpoint)
     const payload = {
       model,
       prompt: promptText,
@@ -276,7 +352,6 @@ async function callModelApi(
       n: 1,
     };
 
-    // ---- sub-stage: network round-trip ----
     const fetchStart = Date.now();
     const res = await fetch(EDITS_URL, {
       method: "POST",
@@ -296,7 +371,6 @@ async function callModelApi(
       throw new Error(`HTTP ${res.status}: ${errBody}`);
     }
 
-    // ---- sub-stage: response parse ----
     const parseStart = Date.now();
     const data = await res.json();
     const item = data.data?.[0];
@@ -322,7 +396,6 @@ async function callModelApi(
         return Buffer.from(item.url.split(",")[1], "base64");
       }
 
-      // ---- sub-stage: extra image download ----
       const imgFetchStart = Date.now();
       const imgRes = await fetch(item.url, {
         signal: AbortSignal.timeout(30000),
@@ -398,7 +471,6 @@ export async function POST(req: NextRequest) {
     const {
       person_image_base64,
       garment_url,
-      // New Tag Directives (camelCase & snake_case support)
       pieces,
       fit,
       waistLayering,
@@ -406,7 +478,6 @@ export async function POST(req: NextRequest) {
       styling,
       textGraphics,
       text_graphics,
-      // Legacy Fallbacks
       category,
       description,
       garment_category,
@@ -437,7 +508,6 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Map payload to GarmentDirectives with backward compatibility
     const directives: GarmentDirectives = {
       pieces: pieces ?? category ?? garment_category ?? undefined,
       fit: fit ?? garment_fit ?? undefined,
@@ -445,9 +515,6 @@ export async function POST(req: NextRequest) {
       styling: styling ?? description ?? garment_description ?? undefined,
       textGraphics: textGraphics ?? text_graphics ?? undefined,
     };
-
-    // Generate lightweight, tag-driven prompt
-    const promptText = buildVtonPrompt(directives);
 
     // Strictly normalize person image Base64
     stageStart = Date.now();
@@ -458,9 +525,8 @@ export async function POST(req: NextRequest) {
       `${Math.round(personDataUrl.length / 1024)}KB`,
     );
 
-    // 3. Resolve Garment Image to Base64
+    // 3. Run Garment Resolution + Vision Pre-Pass in parallel
     stageStart = Date.now();
-    let garmentDataUrl = "";
     const cleanGarmentPath = (garment_url || "/garments/garment-1.jpg").replace(
       /^\//,
       "",
@@ -471,14 +537,15 @@ export async function POST(req: NextRequest) {
       cleanGarmentPath,
     );
 
-    if (fs.existsSync(localGarmentPath)) {
-      const gBuf = fs.readFileSync(localGarmentPath);
-      const ext =
-        path.extname(cleanGarmentPath).toLowerCase().replace(".", "") || "jpeg";
-      const mime = ext === "png" ? "image/png" : "image/jpeg";
-      garmentDataUrl = `data:${mime};base64,${gBuf.toString("base64")}`;
-      mark("garment-image-local-read", stageStart, cleanGarmentPath);
-    } else {
+    const resolveGarmentPromise = (async (): Promise<string> => {
+      if (fs.existsSync(localGarmentPath)) {
+        const gBuf = fs.readFileSync(localGarmentPath);
+        const ext =
+          path.extname(cleanGarmentPath).toLowerCase().replace(".", "") ||
+          "jpeg";
+        const mime = ext === "png" ? "image/png" : "image/jpeg";
+        return `data:${mime};base64,${gBuf.toString("base64")}`;
+      }
       addLog(
         "WARN",
         `[${requestId}] Garment not found locally at ${localGarmentPath}, fetching via origin`,
@@ -488,9 +555,17 @@ export async function POST(req: NextRequest) {
         signal: AbortSignal.timeout(15000),
       });
       const gBuf = Buffer.from(await gRes.arrayBuffer());
-      garmentDataUrl = `data:image/jpeg;base64,${gBuf.toString("base64")}`;
-      mark("garment-image-remote-fetch", stageStart, cleanGarmentPath);
-    }
+      return `data:image/jpeg;base64,${gBuf.toString("base64")}`;
+    })();
+
+    const [garmentDataUrl, sceneAnalysis] = await Promise.all([
+      resolveGarmentPromise,
+      analyzePersonImage(requestId, personDataUrl),
+    ]);
+    mark("garment-resolve+vision-prepass", stageStart);
+
+    // Build final prompt with dynamic scene targets
+    const promptText = buildVtonPrompt(directives, sceneAnalysis);
 
     let lastError = "";
 
@@ -515,14 +590,13 @@ export async function POST(req: NextRequest) {
           `[${requestId}] 🎉 Try-on succeeded with model [${model}] in ${Date.now() - reqStart}ms total`,
         );
 
-        // Deduct Limit on Success
         const updatedCount = currentCount + 1;
         limitsData[userKey] = { date: today, count: updatedCount };
         saveLimitsData(limitsData);
 
         const remainingTries = Math.max(0, DAILY_LIMIT - updatedCount);
 
-        // 5. Save Test Session on Disk (/data or fallback)
+        // 5. Save Test Session on Disk
         stageStart = Date.now();
         try {
           const storageDir = getStorageDir();
@@ -556,7 +630,8 @@ export async function POST(req: NextRequest) {
             resultUrl: `/api/media/session_${sessionId}_result.png`,
             modelUsed: model,
             userKey,
-            directives, // Saves the exact structured tags used
+            directives,
+            sceneAnalysis, // Logged for easy debugging
             createdAt: new Date().toISOString(),
           };
 
