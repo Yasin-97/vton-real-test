@@ -23,9 +23,9 @@ const DAILY_LIMIT = 4;
 const VISION_PREPASS_MODEL = "gpt-6-luna";
 
 const MODELS_PRIORITY = [
-  "openai/gpt-image-2.6-flare",
-  // "gpt-image-2.6-flare",
-  // "gpt-image-2",
+  // "openai/gpt-image-2.6-flare",
+  "gpt-image-2.6-flare",
+  "gpt-image-2",
   // "gemini-3.1-flash-image",
   // "gemini-3-pro-image",
 ];
