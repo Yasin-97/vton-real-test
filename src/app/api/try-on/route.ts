@@ -45,15 +45,15 @@ interface PersonSceneAnalysis {
 
 const VTON_BASE_PROMPT = `Edit Image 1 so the person wears every visible item from Image 2.
 
-REPLACEMENT PRIORITY:
-- Replace ALL original clothing in every visible body region (top, bottom, footwear, outerwear) with the matching items from Image 2.
-- Partially visible regions are mandatory: if any part of the waist, hips, or legs is inside the frame, replace the original bottoms with the bottoms from Image 2, continuing naturally to the image edge.
-- Only skip an item if its entire body region is outside the frame.
-- Match each item's exact color, pattern, fabric, cut, drape, and fit from Image 2, shaded naturally to Image 1's lighting.
+REPLACEMENT:
+- Replace all original clothing in every visible region matching Image 2, including partially visible items at frame edges.
+- Skip items whose body region is outside the frame.
+- Match Image 2's exact colors, fabrics, cuts, and fit under Image 1's lighting.
 
-PRESERVE FROM IMAGE 1:
-- Exact camera framing, angle, zoom, crop, aspect ratio, background, and lighting. Never zoom out or extend the frame.
-- The person's identity, face, hair, skin tone, pose, body proportions, hands, and any accessories/objects not present in Image 2.`;
+PRESERVE:
+- Exact framing, angle, crop, background, and lighting. Never zoom out or extend the frame.
+- Identity, face, hair, pose, body proportions, and every existing garment or accessory not replaced by Image 2.
+- Newly exposed skin stays bare; never invent any item, footwear, or accessory absent from both images.`;
 
 function buildVtonPrompt(
   directives: GarmentDirectives,
@@ -110,7 +110,7 @@ async function analyzePersonImage(
           {
             role: "system",
             content:
-              'Inspect the person photo and return ONLY valid JSON with two short comma-separated string fields: {"visibleClothing": "...", "occlusions": "..."}. In visibleClothing, list every visible garment including partially visible ones at the frame edges (e.g. "olive sweatshirt, blue jeans partially visible at bottom edge"). In occlusions, list hands/objects overlapping clothes (e.g. "right hand in pants pocket, phone in left hand, watch on right wrist").',
+              'Inspect the person photo and return ONLY valid JSON with two short comma-separated string fields: {"visibleClothing": "...", "occlusions": "..."}. In visibleClothing, list every visible garment including partially visible ones at the frame edges (e.g. "olive sweatshirt, blue jeans partially visible at bottom edge"). In occlusions, list hands/objects overlapping clothes.',
           },
           {
             role: "user",
@@ -347,7 +347,7 @@ async function callModelApi(
       model,
       prompt: promptText,
       images: [{ image_url: personDataUrl }, { image_url: garmentDataUrl }],
-      size: "1024x1024",
+      size: "auto",
       quality: "medium",
       n: 1,
     };
