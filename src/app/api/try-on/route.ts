@@ -10,12 +10,12 @@ export const maxDuration = 120;
 
 const API_KEY = // process.env.AVALAI_API_KEY ||
   // "aa-jcZePUO5NlMU73qp7fnWFyxPXgHnXRLBbdjNRd5oVNnSeHsEYeso";
-  // "sk-nvGChJCsJnwsp5m9tnidBx1ONYxXxGWMASZNMPVWI5LqLxiF"; gap-gpt
-  "sk-Dck2CqumPK2v_yETvzrLAA";
+  "sk-nvGChJCsJnwsp5m9tnidBx1ONYxXxGWMASZNMPVWI5LqLxiF";
+// "sk-Dck2CqumPK2v_yETvzrLAA";
 
 const CHAT_URL = "https://api.gapgpt.ir/v1/chat/completions";
-// const EDITS_URL = "https://api.gapgpt.ir/v1/images/edits";
-const EDITS_URL = "https://api.hamravesh.ai/v1/predictions";
+const EDITS_URL = "https://api.gapgpt.ir/v1/images/edits";
+// const EDITS_URL = "https://api.hamravesh.ai/v1/predictions";
 
 const DAILY_LIMIT = 4;
 
